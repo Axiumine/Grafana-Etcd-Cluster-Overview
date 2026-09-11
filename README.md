@@ -1,8 +1,29 @@
-# The Dashboard
+# Etcd Cluster Overview (etcd v3.7)
+
+[![Grafana Dashboard](https://img.shields.io/badge/Grafana-25766-orange?logo=grafana)](https://grafana.com/grafana/dashboards/25766-etcd-cluster-overview/)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
+
+Published on Grafana.com: **[Etcd Cluster Overview — ID 25766](https://grafana.com/grafana/dashboards/25766-etcd-cluster-overview/)**
 
 ![Screenshots](screenshots/1.png)
 
 [More screenshots →](screenshots/)
+
+# Install
+
+## From Grafana.com (recommended)
+
+1. Grafana → **Dashboards** → **New** → **Import**
+2. Enter dashboard ID **`25766`** and click **Load**
+3. Select your Prometheus datasource → **Import**
+
+Or import by URL: `https://grafana.com/grafana/dashboards/25766-etcd-cluster-overview/`
+
+## From this repo
+
+Import `dashboard-v37.json` directly (Dashboards → New → Import → Upload JSON file).
+
+Requires Grafana 12+ — the JSON uses the `dashboard.grafana.app/v2` schema.
 
 # Prometheus config
 
@@ -16,7 +37,7 @@
 
 # Where we starting from
 
-This work starts from this dashboard [https://grafana.com/grafana/dashboards/15308-etcd-cluster-overview/](https://grafana.com/grafana/dashboards/15308-etcd-cluster-overview/) we update it for etcd v3.7 with Opus 5. Reference: <https://etcd.io/docs/v3.7/metrics/> and the generated metric list at
+This work starts from this dashboard [https://grafana.com/grafana/dashboards/15308-etcd-cluster-overview/](https://grafana.com/grafana/dashboards/15308-etcd-cluster-overview/) we update it for etcd v3.7 with Opus 5. The result is published as [dashboard 25766](https://grafana.com/grafana/dashboards/25766-etcd-cluster-overview/). Reference: <https://etcd.io/docs/v3.7/metrics/> and the generated metric list at
 <https://etcd.io/docs/v3.7/metrics/etcd-metrics-latest/>
 
 # Fix
