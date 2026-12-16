@@ -53,7 +53,7 @@ from the original dashboard and generate the JSON file for the corrected dashboa
 ```bash
 npx tsx patch-etcd-dashboard.ts dashboard.json dashboard-v37.json
 ```
-The script fix bugs 1–14 and appends a
+The script fix bugs 1–15 and appends a
 `Cluster Health (v3.6 / v3.7 metrics)` row covering the table above.
 
 ## Bugs
@@ -67,13 +67,14 @@ The script fix bugs 1–14 and appends a
 | 5 | 74 — WAL Sync 99p / DB Sync 99p | Thresholds set to `200` / `400` on a field whose unit is `s`. They would need 200 *seconds* of fsync latency to fire. | `0.2` / `0.4` |
 | 6 | 74 — WAL Sync 99p / DB Sync 99p | `NaN` on a low-traffic cluster: no WAL fsync occurs inside a short rate window, and `histogram_quantile` over an all-zero rate is NaN. Correct behavior, bad UX for an instant status table. | Use `[$__range]` so the panel spans the dashboard time window |
 | 7 | 19 — Total Leader Elections Per Day | `changes()` counts value *transitions*, not magnitude. Undercounts when a counter jumps by more than 1 and misreads restarts. | `increase(...[1d])` |
-| 8 | 7, 56, 9 | `rate(x_sum[1m])` is seconds-of-work per second — a dimensionless ratio — but the panel unit is `s`. | `rate(_sum[...]) / rate(_count[...])` for a mean duration, or `histogram_quantile` on `_bucket` |
-| 9 | 9 — Snapshot Duration | `etcd_debugging_snap_save_total_duration_seconds` is the **v2 store** snapshot path. v2store was removed in etcd 3.6, so this panel is empty on 3.6+. | `etcd_snap_db_save_total_duration_seconds` (v3 snapshot save) |
+| 8 | 7, 56, 9 | `rate(x_sum[1m])` is seconds-of-work per second — a dimensionless ratio — but the panel unit is `s`. | `rate(_sum[...]) / rate(_count[...])` for a mean duration |
+| 9 | 9 — Snapshot Duration | Shows only `etcd_debugging_snap_save_total_duration_seconds`: a member saving its own snapshot, every 10,000 applied entries by default. Saving a full database received from the leader, for example when a member rejoins too far behind, is a different metric and was not shown. | Keep the first metric, which etcd 3.7 still records, and add `etcd_snap_db_save_total_duration_seconds` as a second query |
 | 10 | 60, 62 | Raw counters plotted directly render as flat monotonic lines. Useless for spotting *new* failures or slow applies. | `rate(...[$__rate_interval])`, unit `ops` |
 | 11 | 52 — Key Operations | `etcd_debugging_mvcc_put_total` / `_delete_total` still work but were promoted to stable names. | `etcd_mvcc_put_total` / `etcd_mvcc_delete_total` |
 | 12 | all | Rate windows hardcoded to `[5m]` / `[1m]` while an `$interval` variable exists. Breaks at long time ranges and at scrape intervals above 1m. | `[$__rate_interval]` (leave the intentional `[1d]` in panel 19) |
 | 13 | 93 — Members | `sum(etcd_server_id)` happens to give the right answer only because the gauge value is always 1. Fragile and unclear. | `count(etcd_server_id{...})` |
 | 14 | all | Legacy Grafana 6/7 query keys (`metric`, `step`, `intervalFactor`) carry no meaning in schema v2. | Strip |
+| 15 | 91 — Leader Changes | `max()` of the raw counter shows the total since each member started, not the changes in the selected time window. Summing across members would count each election once per member. | `round(max(increase(...[$__range])))` |
 
 ## Non-blocking observations
 

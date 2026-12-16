@@ -3544,7 +3544,7 @@
         "spec": {
           "id": 9,
           "title": "Snapshot Duration",
-          "description": "Abnormally high snapshot duration (snapshot_save_total_duration_seconds) indicates disk issues and might cause the cluster to be unstable.",
+          "description": "Time to save a snapshot to disk: the member's own (every 10,000 applied entries by default) and a full database received from the leader. Both are rare, so gaps are normal. An abnormally high duration points to disk issues and can make the cluster unstable.",
           "links": [],
           "data": {
             "kind": "QueryGroup",
@@ -3562,9 +3562,9 @@
                       },
                       "spec": {
                         "exemplar": true,
-                        "expr": "histogram_quantile(0.99, sum by (instance, le) (rate(etcd_snap_db_save_total_duration_seconds_bucket{instance=~\"$instance\",job=~\"$job\"}[$__rate_interval])))",
+                        "expr": "rate(etcd_debugging_snap_save_total_duration_seconds_sum{instance=~\"$instance\",job=~\"$job\"}[$__rate_interval])\n  / (rate(etcd_debugging_snap_save_total_duration_seconds_count{instance=~\"$instance\",job=~\"$job\"}[$__rate_interval]) > 0)",
                         "format": "time_series",
-                        "legendFormat": "{{ instance }} v3 snapshot save p99"
+                        "legendFormat": "{{ instance }} snapshot save avg"
                       },
                       "labels": {
                         "grafana.app/export-label": "-1",
@@ -3573,6 +3573,30 @@
                     },
                     "refId": "A",
                     "hidden": false
+                  }
+                },
+                {
+                  "kind": "PanelQuery",
+                  "spec": {
+                    "refId": "B",
+                    "hidden": false,
+                    "query": {
+                      "kind": "DataQuery",
+                      "group": "",
+                      "version": "v0",
+                      "datasource": {
+                        "name": "${datasource}"
+                      },
+                      "spec": {
+                        "expr": "etcd_snap_db_save_total_duration_seconds_sum{instance=~\"$instance\",job=~\"$job\"} / (etcd_snap_db_save_total_duration_seconds_count{instance=~\"$instance\",job=~\"$job\"} > 0)",
+                        "format": "time_series",
+                        "legendFormat": "{{ instance }} received from leader, avg since start"
+                      },
+                      "labels": {
+                        "grafana.app/export-label": "-1",
+                        "grafana.app/export-datasource-name": "prometheus"
+                      }
+                    }
                   }
                 }
               ],
@@ -3635,7 +3659,7 @@
                     "scaleDistribution": {
                       "type": "linear"
                     },
-                    "showPoints": "never",
+                    "showPoints": "always",
                     "spanNulls": true,
                     "stacking": {
                       "group": "A",
@@ -3785,7 +3809,7 @@
                       },
                       "spec": {
                         "exemplar": true,
-                        "expr": "sum(increase(etcd_server_leader_changes_seen_total{instance=~\"$instance\",job=~\"$job\"}[$__range]))",
+                        "expr": "round(max(increase(etcd_server_leader_changes_seen_total{instance=~\"$instance\",job=~\"$job\"}[$__range])))",
                         "instant": false,
                         "legendFormat": "Leader Changes"
                       },

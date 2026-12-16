@@ -59,9 +59,10 @@ const EXPR_FIXES: Record<string, Record<string, { expr: string; legendFormat?: s
     C: { expr: `count(etcd_server_id${SELECTOR})`, legendFormat: "Members" },
   },
   // Leader changes within the selected window, resilient to counter resets.
+  // max(), not sum(): every member counts the same election.
   "panel-91": {
     A: {
-      expr: `sum(increase(etcd_server_leader_changes_seen_total${SELECTOR}[$__range]))`,
+      expr: `round(max(increase(etcd_server_leader_changes_seen_total${SELECTOR}[$__range])))`,
       legendFormat: "Leader Changes",
     },
   },
@@ -87,14 +88,6 @@ const EXPR_FIXES: Record<string, Record<string, { expr: string; legendFormat?: s
       expr: `rate(etcd_disk_backend_defrag_duration_seconds_sum${SELECTOR}[$__rate_interval])
   / rate(etcd_disk_backend_defrag_duration_seconds_count${SELECTOR}[$__rate_interval])`,
       legendFormat: "{{ instance }} defrag avg",
-    },
-  },
-  // etcd_debugging_snap_save_* is the v2-store snapshot path and is empty on a
-  // v3-only cluster; etcd_snap_db_save_total_duration_seconds is the v3 one.
-  "panel-9": {
-    A: {
-      expr: `histogram_quantile(0.99, sum by (instance, le) (rate(etcd_snap_db_save_total_duration_seconds_bucket${SELECTOR}[$__rate_interval])))`,
-      legendFormat: "{{ instance }} v3 snapshot save p99",
     },
   },
   // Raw counters render as flat cumulative lines; rate surfaces new failures.
@@ -317,6 +310,53 @@ function patchStatusTable(elements: Json): void {
   }
 }
 
+/**
+ * panel-9 plotted rate(_sum), a ratio, as the snapshot duration. etcd records two
+ * different operations, and the panel shows both as an average duration:
+ *
+ *  - etcd_debugging_snap_save_total_duration_seconds: a member saves its own raft
+ *    snapshot to disk, every --snapshot-count applied entries (10,000 by default).
+ *    Still recorded in etcd 3.7.
+ *  - etcd_snap_db_save_total_duration_seconds: a member saves the full database it
+ *    received from the leader, for example when it rejoins too far behind.
+ *
+ * Average, not histogram_quantile: both events are rare, and the second histogram
+ * starts at 100 ms, so a 5 ms save would read as about 99 ms.
+ *
+ * The second average runs since the member started, not over a rate window: a member
+ * usually receives a database while it rejoins, before its first scrape, and rate()
+ * does not see an increase that the first sample already contains.
+ */
+function patchSnapshotPanel(elements: Json): void {
+  const panel = elements["panel-9"];
+  if (!panel) return;
+
+  const save = "etcd_debugging_snap_save_total_duration_seconds";
+  const received = "etcd_snap_db_save_total_duration_seconds";
+
+  const queries = panelQueries(panel);
+  const own = queries[0].spec.query.spec;
+  own.expr = `rate(${save}_sum${SELECTOR}[$__rate_interval])
+  / (rate(${save}_count${SELECTOR}[$__rate_interval]) > 0)`;
+  own.legendFormat = "{{ instance }} snapshot save avg";
+  queries.push(
+    query(
+      {
+        expr: `${received}_sum${SELECTOR} / (${received}_count${SELECTOR} > 0)`,
+        format: "time_series",
+        legendFormat: "{{ instance }} received from leader, avg since start",
+      },
+      "B",
+    ),
+  );
+
+  // A lone save is a single sample: without points it would not be drawn.
+  panel.spec.vizConfig.spec.fieldConfig.defaults.custom.showPoints = "always";
+
+  panel.spec.description =
+    "Time to save a snapshot to disk: the member's own (every 10,000 applied entries by default) and a full database received from the leader. Both are rare, so gaps are normal. An abnormally high duration points to disk issues and can make the cluster unstable.";
+}
+
 /** Panels for metrics that exist in v3.7 but were not on the dashboard. */
 function addNewPanels(spec: Json): void {
   const panels: Array<[string, Json]> = [
@@ -448,6 +488,7 @@ function main(): void {
 
   patchQueries(spec.elements);
   patchStatusTable(spec.elements);
+  patchSnapshotPanel(spec.elements);
   addNewPanels(spec);
 
   spec.description =
