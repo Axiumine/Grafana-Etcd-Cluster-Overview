@@ -4,12 +4,10 @@
 
 # Etcd Cluster Overview (etcd v3.7)
 
-https://github.com/user-attachments/assets/586a9ba4-040c-47df-b261-13405bbcca55
-
 [![Grafana Dashboard](https://img.shields.io/badge/Grafana-25766-orange?logo=grafana)](https://grafana.com/grafana/dashboards/25766-etcd-cluster-overview/)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-Published on Grafana.com: **[Etcd Cluster Overview — ID 25766](https://grafana.com/grafana/dashboards/25766-etcd-cluster-overview/)**
+https://github.com/user-attachments/assets/586a9ba4-040c-47df-b261-13405bbcca55
 
 ![Screenshots](screenshots/1.png)
 
