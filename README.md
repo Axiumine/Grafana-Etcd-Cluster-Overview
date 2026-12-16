@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/images/logo.svg" alt="Etcd Cluster Overview logo" width="160">
+</p>
+
 # Etcd Cluster Overview (etcd v3.7)
 
 [![Grafana Dashboard](https://img.shields.io/badge/Grafana-25766-orange?logo=grafana)](https://grafana.com/grafana/dashboards/25766-etcd-cluster-overview/)

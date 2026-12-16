@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Etcd Cluster Overview</title>
+  <rect width="512" height="512" rx="112" fill="#2563eb"/>
+  <!-- Raft ring -->
+  <circle cx="256" cy="273" r="148" fill="none" stroke="#fff" stroke-width="20"/>
+  <!-- Cluster members: solid leader, hollow followers -->
+  <g stroke="#2563eb" stroke-width="16" fill="#fff">
+    <circle cx="256" cy="125" r="54"/>
+    <circle cx="127.8" cy="347" r="54"/>
+    <circle cx="384.2" cy="347" r="54"/>
+  </g>
+  <g fill="#2563eb">
+    <circle cx="127.8" cy="347" r="24"/>
+    <circle cx="384.2" cy="347" r="24"/>
+  </g>
+  <!-- Metric bars -->
+  <g fill="#fff">
+    <rect x="194" y="286" width="32" height="54" rx="8"/>
+    <rect x="240" y="250" width="32" height="90" rx="8"/>
+    <rect x="286" y="214" width="32" height="126" rx="8"/>
+  </g>
+</svg>
